@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#1c2a23" />
+  <meta name="description" content="Sloth Tarot Grove — a calm, offline-first tarot draw with daily seed, spreads, and exportable reading cards." />
+  <title>Sloth Tarot Grove</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./assets/icon-192.png" />
+  <link rel="preload" href="./style.css" as="style" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🦥</div>
+      <div>
+        <h1>Sloth Tarot Grove</h1>
+        <p class="sub">Slow divination. No accounts. No clouds. Just leaves, luck, and localStorage.</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="installBtn" class="btn ghost" hidden>Install</button>
+      <button id="helpBtn" class="btn ghost" aria-haspopup="dialog">How it works</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <div class="row">
+        <div class="field">
+          <label>Mode</label>
+          <div class="seg" role="tablist" aria-label="Draw mode">
+            <button class="seg-btn" id="modeDaily" role="tab" aria-selected="true">Daily draw</button>
+            <button class="seg-btn" id="modeCustom" role="tab" aria-selected="false">Custom draw</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="spread">Spread</label>
+          <select id="spread" class="select">
+            <option value="1">One card (single leaf)</option>
+            <option value="3" selected>Three cards (past / present / path)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="intent">Intent (optional)</label>
+          <input id="intent" class="input" placeholder="e.g., Work boundaries, friend drama, gentle courage…" maxlength="80" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="drawBtn" class="btn primary">Draw</button>
+        <button id="saveBtn" class="btn" disabled>Save reading</button>
+        <button id="exportBtn" class="btn" disabled>Export card (PNG)</button>
+        <button id="copyLinkBtn" class="btn" disabled>Copy share link</button>
+        <button id="resetBtn" class="btn danger ghost">Reset</button>
+      </div>
+
+      <div class="note" id="seedNote"></div>
+    </section>
+
+    <section class="panel" id="resultPanel" hidden>
+      <div class="result-head">
+        <h2>Your reading</h2>
+        <div class="result-meta" id="resultMeta"></div>
+      </div>
+
+      <div id="cards" class="cards"></div>
+
+      <div class="divider"></div>
+
+      <div class="interpretation">
+        <h3>Sloth translation</h3>
+        <p id="interpretationText" class="interp"></p>
+        <div class="tiny">Tip: if it stings a little, it’s probably true. If it terrifies you, take a nap and try again later.</div>
+      </div>
+    </section>
+
+    <section class="panel" id="savedPanel">
+      <div class="saved-head">
+        <h2>Saved readings</h2>
+        <div class="saved-actions">
+          <button id="clearSavedBtn" class="btn ghost">Clear saved</button>
+        </div>
+      </div>
+      <div id="savedList" class="saved-list"></div>
+      <div class="tiny">Saved locally on this device only.</div>
+    </section>
+
+    <footer class="foot">
+      <div class="tiny">Made for GitHub Pages. Offline-first. No tracking. No keys. 🦥</div>
+      <div class="tiny"><a href="https://github.com/owleggsbot/sloth-tarot-grove" target="_blank" rel="noreferrer">Source</a></div>
+    </footer>
+  </main>
+
+  <dialog id="helpDialog" class="dialog">
+    <form method="dialog" class="dialog-inner">
+      <h2>How Sloth Tarot works</h2>
+      <ul>
+        <li><b>Daily draw</b> is deterministic: everyone gets the same draw for the same date (in your device timezone). It’s shareable and consistent.</li>
+        <li><b>Custom draw</b> uses a random seed and can include your intent text.</li>
+        <li>All logic runs on-device. Saved readings live in <code>localStorage</code>.</li>
+        <li>Share links encode your spread + cards (no server). If a link is long… yes. That’s the price of privacy.</li>
+      </ul>
+      <div class="dialog-actions">
+        <button class="btn primary">Got it</button>
+      </div>
+    </form>
+  </dialog>
+
+  <canvas id="exportCanvas" width="1200" height="630" class="offscreen" aria-hidden="true"></canvas>
+
+  <script src="./app.js" type="module"></script>
+</body>
+</html>
