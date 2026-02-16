@@ -298,10 +298,13 @@ function renderSaved(){
     el.className = 'saved-item';
     const titles = item.cards.map(c=>deckById(c.id).title).join(' · ');
     const meta = `${item.mode === 'daily' ? 'Daily' : 'Custom'} • ${item.dateKey} • ${item.spread}-card`;
+    const note = item.note || '';
     el.innerHTML = `
       <div style="flex:1">
         <b>${escapeHtml(titles)}</b>
         <div class="meta">${escapeHtml(meta)}${item.intent ? ` • Intent: “${escapeHtml(item.intent)}”` : ''}</div>
+        <label class="tiny" style="display:block; margin-top:8px">Journal note (local only)</label>
+        <textarea class="journal-note" data-id="${item.id}" rows="3" placeholder="What did this reading feel like? Any follow-up for future-you?">${escapeHtml(note)}</textarea>
         <div class="mini-actions">
           <button class="btn ghost" data-act="open" data-id="${item.id}">Open</button>
           <button class="btn ghost" data-act="link" data-id="${item.id}">Copy link</button>
@@ -555,7 +558,9 @@ $('#drawBtn').addEventListener('click', ()=>{
 $('#saveBtn').addEventListener('click', ()=>{
   if(!state.draw) return;
   const saved = loadSaved();
-  saved.unshift(state.draw);
+  // Ensure new fields exist so we can evolve storage without breaking old saves.
+  const toSave = { ...state.draw, note: state.draw.note || '' };
+  saved.unshift(toSave);
   saveSaved(saved);
   renderSaved();
 });
@@ -568,10 +573,76 @@ $('#copyLinkBtn').addEventListener('click', async ()=>{
   setTimeout(()=>$('#copyLinkBtn').textContent='Copy share link', 1200);
 });
 $('#resetBtn').addEventListener('click', resetAll);
+function exportJournalHtml(saved){
+  const rows = saved.map(item=>{
+    const titles = item.cards.map(c=>deckById(c.id).title).join(' · ');
+    const meta = `${item.mode === 'daily' ? 'Daily' : 'Custom'} • ${item.dateKey} • ${item.spread}-card`;
+    const note = item.note || '';
+    const intent = item.intent || '';
+    return `
+      <article class="entry">
+        <h2>${escapeHtml(titles)}</h2>
+        <div class="meta">${escapeHtml(meta)}${intent ? ` • Intent: “${escapeHtml(intent)}”` : ''}</div>
+        ${note ? `<div class="note">${escapeHtml(note).replace(/\n/g,'<br>')}</div>` : `<div class="note empty">(No note)</div>`}
+      </article>
+    `;
+  }).join('\n');
+
+  return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sloth Tarot Grove — Reading Journal</title>
+<style>
+  :root{ color-scheme: light; }
+  body{ font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto; margin: 24px; }
+  h1{ margin: 0 0 12px; font-size: 22px; }
+  .sub{ color: #555; margin-bottom: 18px; }
+  .entry{ border: 1px solid #ddd; border-radius: 12px; padding: 14px 14px 12px; margin: 0 0 12px; break-inside: avoid; }
+  .entry h2{ margin: 0 0 6px; font-size: 16px; }
+  .meta{ color: #666; font-size: 12px; margin-bottom: 10px; }
+  .note{ white-space: normal; font-size: 14px; line-height: 1.35; }
+  .note.empty{ color: #999; font-style: italic; }
+  @media print{ body{ margin: 0.5in; } }
+</style>
+</head>
+<body>
+  <h1>Sloth Tarot Grove — Reading Journal</h1>
+  <div class="sub">Saved readings on this device • Generated ${escapeHtml(new Date().toLocaleString())}</div>
+  ${rows || '<div class="sub">No saved readings yet.</div>'}
+  <script>setTimeout(()=>window.print(), 250);</script>
+</body>
+</html>`;
+}
+
+function printJournal(){
+  const saved = loadSaved();
+  const html = exportJournalHtml(saved);
+  const w = window.open('', '_blank');
+  if(!w) return alert('Pop-up blocked. Allow pop-ups to print/export your journal.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+$('#printJournalBtn').addEventListener('click', printJournal);
+
 $('#clearSavedBtn').addEventListener('click', ()=>{
   if(!confirm('Clear all saved readings on this device?')) return;
   localStorage.removeItem(LS_KEY);
   renderSaved();
+});
+
+$('#savedList').addEventListener('input', (e)=>{
+  const ta = e.target.closest('textarea.journal-note[data-id]');
+  if(!ta) return;
+  const id = ta.getAttribute('data-id');
+  const saved = loadSaved();
+  const idx = saved.findIndex(x=>x.id === id);
+  if(idx < 0) return;
+  saved[idx] = { ...saved[idx], note: ta.value };
+  saveSaved(saved);
 });
 
 $('#savedList').addEventListener('click', async (e)=>{
